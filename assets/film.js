@@ -8,6 +8,7 @@ const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),mix=(a,b,t)=>a+(b-a)*t,ease=t=>t*
 const SHOTS=[
  [-2,-128,-6,30,-72,16,0],[0,-112,2,38,-62,24,0],[2.4,-66,14,58,-26,33,6],[4.6,-6,-16,62,26,9,9],[6.6,66,-40,64,60,8,3],
  [8.6,122,20,92,40,20,-4],[10.8,92,74,190,0,2,0],[13.2,-96,46,300,-4,-22,0]];
+const RX=-.5; // 심볼의 보이는 중심을 글자와 같은 세로축(x=0)에 맞추는 값
 const END=16.6,GROW=[[0,0],[.4,.02],[2.4,.2],[4.6,.42],[6.6,.6],[8.6,.76],[11.4,1]];
 
 function path(T,d,sx,sy,k){ // 절대좌표 M L H V C Z만 쓰는 로고 글자 경로
@@ -48,17 +49,19 @@ window.createFilm=function(canvas){
 
   // 리본
   const geo=K.geometry(T),mat=new T.MeshPhysicalMaterial({vertexColors:true,metalness:1,roughness:.25,clearcoat:.4,clearcoatRoughness:.18,side:T.DoubleSide,envMapIntensity:1});
-  const ribbon=new T.Mesh(geo,mat);ribbon.castShadow=true;scene.add(ribbon);
-  const N=K.RINGS.length,per=geo.index.count/N,mid=K.RINGS.map(q=>new T.Vector3((q[0]+q[3])/2-109,46-(q[1]+q[4])/2,(q[2]+q[5])/2));
+  const ribbon=new T.Mesh(geo,mat);ribbon.castShadow=true;ribbon.position.x=RX;scene.add(ribbon);
+  const N=K.RINGS.length,per=geo.index.count/N,mid=K.RINGS.map(q=>new T.Vector3((q[0]+q[3])/2-109+RX,46-(q[1]+q[4])/2,(q[2]+q[5])/2));
 
   // 입체 글자
   const ivory=new T.MeshPhysicalMaterial({color:0xf6e6cc,metalness:.72,roughness:.34,clearcoat:.3,emissive:0xf0d3a4,emissiveIntensity:.2}),marks=[];
   const add=(shape,depth)=>{const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:.35,bevelSize:.12,bevelSegments:3,curveSegments:10});g.computeBoundingBox();
-    const c=g.boundingBox.getCenter(new T.Vector3());g.translate(-c.x,-c.y,-c.z);const m=new T.Mesh(g,ivory);m.userData={x:c.x,y:c.y};scene.add(m);marks.push(m)};
+    const c=g.boundingBox.getCenter(new T.Vector3());g.translate(-c.x,-c.y,-c.z);const m=new T.Mesh(g,ivory);m.userData={x:c.x,y:c.y,w:(g.boundingBox.max.x-g.boundingBox.min.x)/2};scene.add(m);marks.push(m)};
   LETTERS.forEach(l=>add(solids(T,path(T,l[0],l[1]/6-109,105-46,1/6)).map(o=>o.s),3.4));
   const cn=solids(T,path(T,CN,-109,155-46,1/12)); // 네 글자로 나누기
   const groups=[[],[],[],[]];cn.forEach(o=>{const xs=o.l.map(p=>p.x),x=(Math.min(...xs)+Math.max(...xs))/2+109;groups[x<54?0:x<100?1:x<144?2:3].push(o.s)});
   groups.forEach(g=>g.length&&add(g,2));
+  [marks.slice(0,LETTERS.length),marks.slice(LETTERS.length)].forEach(row=>{ // 영문과 중문을 각각 보이는 폭 기준으로 가운데 정렬
+    const c=(Math.min(...row.map(m=>m.userData.x-m.userData.w))+Math.max(...row.map(m=>m.userData.x+m.userData.w)))/2;row.forEach(m=>m.userData.x-=c)});
 
   // 벽, 그림자, 빛
   const wall=new T.Mesh(new T.PlaneGeometry(1500,1100),new T.MeshBasicMaterial({map:wallTexture(T),toneMapped:false}));wall.position.set(-10,-20,-62);scene.add(wall);
@@ -90,7 +93,7 @@ window.createFilm=function(canvas){
     END,LENGTH:34,
     size(w,h,dpr){r.setPixelRatio(dpr);r.setSize(w,h,false);aspect=w/h;cam.aspect=aspect;cam.updateProjectionMatrix();
       const tan=Math.tan(17*Math.PI/180),D=Math.max(186/(aspect>1?.64:.42),215/(aspect>1?.5:.76)/aspect)/2/tan;
-      finalKey=[0,-47-D*tan*(aspect>1?.15:.12),D,-1,-47-D*tan*(aspect>1?.15:.12),0]},
+      finalKey=[0,-47-D*tan*(aspect>1?.19:.12),D,0,-47-D*tan*(aspect>1?.19:.12),0]},
     draw(t,mx,my){
       const v=view(t),near=aspect<1&&t<END?mix(1.45,1,span(t,11,END)):1,hold=span(t,END-2,END+2);
       look.set(v[3],v[4],v[5]);cam.position.set(v[3]+(v[0]-v[3])*near,v[4]+(v[1]-v[4])*near,v[5]+(v[2]-v[5])*near);
