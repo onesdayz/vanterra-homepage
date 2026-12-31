@@ -25,7 +25,7 @@ function path(T,d,sx,sy,k){ // 절대좌표 M L H V C Z만 쓰는 로고 글자 
   return p;
 }
 function solids(T,p){ // 바깥선과 구멍을 구분해 도형으로
-  const loops=p.subPaths.map(s=>s.getPoints(5)).filter(a=>a.length>3),area=a=>Math.abs(T.ShapeUtils.area(a));
+  const loops=p.subPaths.map(s=>s.getPoints(5)).filter(a=>a.length>2),area=a=>Math.abs(T.ShapeUtils.area(a));
   const inside=(q,a)=>{let c=false;for(let i=0,j=a.length-1;i<a.length;j=i++)if((a[i].y>q.y)!==(a[j].y>q.y)&&q.x<(a[j].x-a[i].x)*(q.y-a[i].y)/(a[j].y-a[i].y)+a[i].x)c=!c;return c};
   loops.sort((a,b)=>area(b)-area(a));const out=[];
   loops.forEach((l,i)=>{const depth=loops.slice(0,i).filter(o=>inside(l[0],o)).length;
